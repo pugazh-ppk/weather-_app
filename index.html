@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather App</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    color: white;
+}
+
+.container {
+    width: 100%;
+    max-width: 450px;
+    text-align: center;
+    padding: 30px 20px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+h1 {
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    color: #ddd;
+    margin-bottom: 25px;
+}
+
+form {
+    display: flex;
+    gap: 10px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    outline: none;
+    font-size: 15px;
+}
+
+button {
+    padding: 13px 18px;
+    border: none;
+    border-radius: 10px;
+    background: #00c6ff;
+    color: #102033;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #00a8db;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#message {
+    margin: 18px 0;
+    color: #ffd166;
+}
+
+.weather-card {
+    margin-top: 20px;
+}
+
+.weather-icon {
+    font-size: 65px;
+    margin: 15px 0;
+}
+
+#temperature {
+    font-size: 55px;
+    margin: 10px 0;
+}
+
+#description {
+    font-size: 18px;
+    color: #ddd;
+}
+
+.details {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 30px;
+}
+
+.detail-box {
+    background: rgba(255,255,255,0.12);
+    padding: 15px 5px;
+    border-radius: 12px;
+}
+
+.detail-box span {
+    font-size: 25px;
+}
+
+.detail-box p {
+    font-size: 12px;
+    margin: 8px 0;
+}
+
+.detail-box h3 {
+    font-size: 15px;
+}
+
+.hidden {
+    display: none;
+}
+
+@media(max-width:380px) {
+    .details {
+        grid-template-columns: 1fr;
+    }
+
+    form {
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌤 Weather App</h1>
+
+    <p class="subtitle">
+        Check the weather anywhere in the world
+    </p>
+
+    <form id="weatherForm">
+        <input
+            type="text"
+            id="cityInput"
+            placeholder="Enter city name..."
+            required
+        >
+        <button type="submit" id="searchBtn">
+            Search
+        </button>
+    </form>
+
+    <p id="message"></p>
+
+    <div id="weatherResult" class="weather-card hidden">
+
+        <h2 id="cityName"></h2>
+
+        <div class="weather-icon" id="weatherIcon">
+            🌤️
+        </div>
+
+        <h1 id="temperature"></h1>
+
+        <p id="description"></p>
+
+        <div class="details">
+
+            <div class="detail-box">
+                <span>💧</span>
+                <p>Humidity</p>
+                <h3 id="humidity"></h3>
+            </div>
+
+            <div class="detail-box">
+                <span>💨</span>
+                <p>Wind Speed</p>
+                <h3 id="wind"></h3>
+            </div>
+
+            <div class="detail-box">
+                <span>🌡️</span>
+                <p>Feels Like</p>
+                <h3 id="feelsLike"></h3>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+// ES6 Arrow Function
+const getWeatherInfo = (code) => {
+
+    const weatherTypes = {
+        0: ["Clear Sky", "☀️"],
+        1: ["Mainly Clear", "🌤️"],
+        2: ["Partly Cloudy", "⛅"],
+        3: ["Overcast", "☁️"],
+        45: ["Foggy", "🌫️"],
+        48: ["Foggy", "🌫️"],
+        51: ["Light Drizzle", "🌦️"],
+        53: ["Drizzle", "🌦️"],
+        55: ["Heavy Drizzle", "🌧️"],
+        61: ["Rain", "🌧️"],
+        63: ["Moderate Rain", "🌧️"],
+        65: ["Heavy Rain", "⛈️"],
+        71: ["Snow", "❄️"],
+        73: ["Snow", "❄️"],
+        75: ["Heavy Snow", "❄️"],
+        80: ["Rain Showers", "🌦️"],
+        81: ["Rain Showers", "🌧️"],
+        82: ["Heavy Rain Showers", "⛈️"],
+        95: ["Thunderstorm", "⛈️"],
+        96: ["Thunderstorm", "⛈️"],
+        99: ["Thunderstorm", "⛈️"]
+    };
+
+    return weatherTypes[code] ||
+        ["Unknown Weather", "🌡️"];
+};
+
+
+// API Integration - Get City Coordinates
+const getCoordinates = async (city) => {
+
+    const url =
+    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Unable to find location.");
+    }
+
+    const data = await response.json();
+
+    if (!data.results || data.results.length === 0) {
+        throw new Error("City not found! Try another city.");
+    }
+
+    // ES6 Destructuring
+    const {
+        latitude,
+        longitude,
+        name,
+        country
+    } = data.results[0];
+
+    return {
+        latitude,
+        longitude,
+        name,
+        country
+    };
+};
+
+
+// API Integration - Get Weather
+const getWeather = async (latitude, longitude) => {
+
+    const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Weather data unavailable.");
+    }
+
+    const data = await response.json();
+
+    return data.current;
+};
+
+
+// Display Weather
+const displayWeather = (place, weather) => {
+
+    const {
+        temperature_2m,
+        relative_humidity_2m,
+        apparent_temperature,
+        weather_code,
+        wind_speed_10m
+    } = weather;
+
+    const [description, icon] =
+        getWeatherInfo(weather_code);
+
+    document.getElementById("cityName").textContent =
+        `${place.name}, ${place.country}`;
+
+    document.getElementById("temperature").textContent =
+        `${temperature_2m}°C`;
+
+    document.getElementById("description").textContent =
+        description;
+
+    document.getElementById("weatherIcon").textContent =
+        icon;
+
+    document.getElementById("humidity").textContent =
+        `${relative_humidity_2m}%`;
+
+    document.getElementById("wind").textContent =
+        `${wind_speed_10m} km/h`;
+
+    document.getElementById("feelsLike").textContent =
+        `${apparent_temperature}°C`;
+
+    document.getElementById("weatherResult")
+        .classList.remove("hidden");
+};
+
+
+// Async/Await and Error Handling
+const showWeather = async (city) => {
+
+    const message = document.getElementById("message");
+    const button = document.getElementById("searchBtn");
+    const result = document.getElementById("weatherResult");
+
+    try {
+
+        message.textContent = "Loading weather data...";
+        result.classList.add("hidden");
+        button.disabled = true;
+
+        // First API Call
+        const place = await getCoordinates(city);
+
+        // Second API Call
+        const weather = await getWeather(
+            place.latitude,
+            place.longitude
+        );
+
+        displayWeather(place, weather);
+
+        message.textContent = "";
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+};
+
+
+// Promise-based fetch is handled using async/await
+// Form Submit Event
+const form = document.getElementById("weatherForm");
+
+form.addEventListener("submit", (event) => {
+
+    event.preventDefault();
+
+    const city = document
+        .getElementById("cityInput")
+        .value.trim();
+
+    if (city) {
+        showWeather(city);
+    }
+
+});
+
+</script>
+
+</body>
+</html>
