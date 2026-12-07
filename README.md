@@ -7,6 +7,8 @@ A modern, responsive, and interactive Weather Application that provides real-tim
 The Weather App is a web-based application designed to help users easily check current weather conditions, temperature, humidity, wind speed, and other important weather details.
 
 It provides a clean interface with a smooth user experience across different devices.
+<img width="1363" height="680" alt="image" src="https://github.com/user-attachments/assets/e90894ce-4fdf-4df3-a3b7-370b20593b06" />
+
 
 ## ✨ Features
 
